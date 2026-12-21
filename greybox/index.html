@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Greybox 3D - Dunia Bengkel Budget Napas (Tahap 1)</title>
+<style>
+html,body{margin:0;padding:0;overflow:hidden;background:#87b5d6;font-family:Arial,Helvetica,sans-serif}
+#hud{position:fixed;left:12px;top:12px;z-index:10;color:#fff;background:rgba(20,16,10,.72);
+ padding:10px 14px;border-radius:10px;font-size:14px;line-height:1.45;pointer-events:none}
+#hud b{font-size:17px}
+canvas{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="hud"><b>GREYBOX DUNIA BENGKEL BUDGET NAPAS - Tahap 1</b><br>
+Drag: orbit &nbsp;|&nbsp; Scroll: zoom &nbsp;|&nbsp; WASD / panah: geser kamera<br>
+Barat Kampung Ujung | Timur ABCD | Utara pantai + lapangan tanah | Selatan perumahan spawn</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const Q = new URLSearchParams(location.search);
+const SHOT = Q.has('shot');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+if (SHOT) document.getElementById('hud').style.display = 'none';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87b5d6);
+scene.fog = new THREE.Fog(0x87b5d6, 340, 600);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, 0.5, 1000);
+camera.position.set(-185, 195, 235);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, -4);
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 25; controls.maxDistance = 450;
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x6b5a43, 0.95));
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.1);
+sun.position.set(120, 190, 70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -170; sun.shadow.camera.right = 170;
+sun.shadow.camera.top = 170; sun.shadow.camera.bottom = -170;
+sun.shadow.camera.far = 560;
+scene.add(sun);
+
+let seed = 20261220;
+const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+
+const M = c => new THREE.MeshStandardMaterial({color:c, roughness:0.92, metalness:0.02});
+function box(x,y,z,w,h,d,color,ry=0){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), M(color));
+  m.position.set(x,y,z); m.rotation.y = ry;
+  m.castShadow = h > 1.2; m.receiveShadow = true;
+  scene.add(m); return m;
+}
+function ground(x,z,w,d,color,y=0.02){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,0.24,d), M(color));
+  m.position.set(x,y,z); m.receiveShadow = true; scene.add(m); return m;
+}
+function cyl(x,y,z,r,h,color,seg=20){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg), M(color));
+  m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true;
+  scene.add(m); return m;
+}
+function cone(x,y,z,r,h,color){
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r,h,7), M(color));
+  m.position.set(x,y,z); m.castShadow = true; scene.add(m); return m;
+}
+function label(text,x,y,z,scale=1,bg='rgba(20,16,10,0.78)'){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = bg;
+  g.beginPath(); g.roundRect(6,22,1012,116,34); g.fill();
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let size = 74; g.font = '900 ' + size + 'px Arial';
+  while (g.measureText(text).width > 950 && size > 30){ size -= 4; g.font = '900 ' + size + 'px Arial'; }
+  g.fillText(text, 512, 82);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, transparent:true}));
+  sp.position.set(x,y,z); sp.scale.set(34*scale, 5.3*scale, 1); sp.renderOrder = 20;
+  scene.add(sp); return sp;
+}
+function tree(x,z,s=1){
+  cyl(x,1.6*s,z,0.35*s,3.2*s,0x6b4a2c,8);
+  cone(x,5.2*s,z,2.4*s,5.5*s,0x3f7a3a);
+}
+function house(x,z,w,d,h,wall,roof,ry=0){
+  box(x,h/2,z,w,h,d,wall,ry);
+  const r = cone(x,h+1.6,z,Math.max(w,d)*0.72,3.2,roof);
+  r.rotation.y = Math.PI/4 + ry; r.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));
+}
+
+// ===== base tanah kota kotak =====
+ground(0,0,240,240,0x7d9b5e,-0.14);
+
+// ===== UTARA: laut, pantai, lapangan tanah =====
+ground(0,-97,240,42,0x1f6fa8,0.05);
+for (let i=0;i<7;i++) ground(-90+i*30,-82,16,1.4,0xeaf6ff,0.22);
+ground(0,-70,240,11,0xe3c98f,0.10);
+box(-58,1.6,-70,14,3.2,7,0xb5763c); label('warung seafood',-58,7.5,-70,0.6);
+box(46,0.8,-77,26,0.7,5,0x8a6844);
+for (const bx of [34,48,60]){ box(bx,1.2,-87,7,1.6,3,0xd8d3c8); box(bx,2.6,-87,3,1.6,2.4,0xb5523c); }
+ground(0,-49,96,30,0xa9743f,0.10);
+{
+  const ring = new THREE.Mesh(new THREE.RingGeometry(14,20,48), M(0x8a5a30));
+  ring.rotation.x = -Math.PI/2; ring.scale.set(1.9,1,1); ring.position.set(0,0.30,-49);
+  ring.receiveShadow = true; scene.add(ring);
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(14,48), M(0xb98a52));
+  inner.rotation.x = -Math.PI/2; inner.scale.set(1.9,1,1); inner.position.set(0,0.28,-49);
+  inner.receiveShadow = true; scene.add(inner);
+}
+box(0,3,-49,15,6,1.2,0xf2ead8); label('27',0,9.5,-49,0.5,'rgba(160,40,30,0.88)');
+for (let i=0;i<6;i++) box(-40+i*16,1.4,-63.5,13,2.8,3,0x9a7a52);
+label('LAPANGAN TANAH + PANTAI',0,18,-60,1.05);
+
+// ===== jalan keliling touring + penghubung =====
+const ASPHALT = 0x3c3f45;
+ground(-52,0,9,128,ASPHALT,0.16); ground(52,0,9,128,ASPHALT,0.16);
+ground(0,-31,113,9,ASPHALT,0.16); ground(0,56,113,9,ASPHALT,0.16);
+ground(-72,-31,32,8,ASPHALT,0.15); ground(72,-31,32,8,ASPHALT,0.15);
+ground(0,-40,8,10,ASPHALT,0.15); ground(0,66,8,12,ASPHALT,0.15);
+for (let z=-58;z<=58;z+=8){ ground(-52,z,0.7,3.4,0xf5d76e,0.30); ground(52,z,0.7,3.4,0xf5d76e,0.30); }
+for (let x=-48;x<=48;x+=8){ ground(x,-31,3.4,0.7,0xf5d76e,0.30); ground(x,56,3.4,0.7,0xf5d76e,0.30); }
+label('jalan keliling touring',0,6.5,56,0.68);
+
+// ===== TENGAH: Bengkel Budget Napas + warung Madura =====
+ground(0,8,76,68,0xc9b18c,0.06);
+box(0,5,2,38,10,26,0xb55a28);                       // bangunan bengkel
+box(0,10.8,2,41,1.6,29,0x5a4632);                   // atap
+box(0,4,15.4,20,8,0.8,0x8f979e);                    // rolling door
+for (let i=0;i<5;i++) box(0,1.2+i*1.5,15.9,20,0.35,0.3,0x6e767d);
+label('BENGKEL BUDGET NAPAS',0,17,2,1.15,'rgba(150,70,20,0.88)');
+box(30,3,16,13,6,11,0x3e7a5a);                      // warung Madura
+box(30,6.6,16,14.5,1.2,12.5,0x7a4a2c);
+cyl(40,5,8,3.4,10,0x2456c8);                        // tangki biru raksasa
+label('warung Madura',30,11,16,0.62);
+box(-30,2.6,18,10,5.2,0.7,0x8a6844);                // papan pengumuman
+label('papan pengumuman',-30,8,18,0.58);
+for (const [tx,tz] of [[-34,-16],[34,-16],[-34,34],[36,34]]) tree(tx,tz,1.15);
+
+// ===== BARAT: Kampung Ujung =====
+ground(-80,4,44,124,0x8a6f4d,0.06);
+// jembatan besar di ujung barat + kolong skate park
+box(-86,13,-44,52,2.4,13,0x9aa0a6);                 // dek jembatan
+box(-86,14.6,-50.2,52,1,0.8,0x7c838a); box(-86,14.6,-37.8,52,1,0.8,0x7c838a);
+for (const px of [-104,-92,-80,-68]) for (const pz of [-49,-39]) cyl(px,6,pz,1.7,12,0xb9bec4,12);
+for (let i=0;i<5;i++) box(-102+i*9,15.2,-44,5.5,1.6,3.4,[0xc94f3d,0x3d6ec9,0xd8b13c,0x5a9e4f,0xd8d3c8][i]); // macet total
+ground(-86,-44,46,17,0x6e6e6e,0.12);                // lantai skate park kolong
+for (const [rx,rz,rr] of [[-98,-44,0],[-86,-47,0],[-74,-42,0]]){
+  const ramp = box(rx,1.6,rz,9,3.2,7,0xa8adb3); ramp.rotation.z = 0.42;
+}
+box(-86,0.8,-38.5,20,1.6,2.2,0x8f959c);             // ledge
+label('kolong jembatan - skate park + graffiti',-86,21,-44,0.85);
+// panggung gigs Paguyuban Terbelakang
+box(-80,1.2,-18,24,2.4,13,0x4a3a2c);
+box(-80,6,-23.5,24,9.6,0.8,0x7a3b8f);
+box(-90,4,-16,4,8,4,0x222222); box(-70,4,-16,4,8,4,0x222222);
+label('gigs Paguyuban Terbelakang',-80,14.5,-20,0.85,'rgba(90,40,120,0.88)');
+// bar berantakan + Lady Chopper
+box(-84,4.5,4,22,9,16,0x6e4a3a); box(-84,9.6,4,24,1.4,18,0x3a2c22);
+box(-84,7.6,12.4,16,2.6,0.6,0xd84f8f);
+label('bar + Lady Chopper',-84,14,4,0.78,'rgba(150,40,90,0.88)');
+// Jamu Sido Nongol di mulut kampung
+box(-72,3.6,30,16,7.2,12,0x4f8a4a); box(-72,7.8,30,17.5,1.2,13.5,0xd8b13c);
+label('Jamu Sido Nongol',-72,12,30,0.75,'rgba(40,110,50,0.9)');
+// rumah-rumah rendah + rumah Kunyuk
+house(-92,22,11,9,5,0xc9a06a,0x8a4a34); house(-66,46,11,9,5,0xb58a5a,0x6e4a3a);
+house(-94,44,12,10,5.5,0xd87f2e,0x5a4632); label('rumah Kunyuk',-94,11,44,0.6);
+house(-66,-6,10,9,5,0xa88a68,0x7a4a2c);
+for (const [tx,tz] of [[-62,16],[-98,34],[-62,-22]]) tree(tx,tz,1);
+label('KAMPUNG UJUNG',-80,26,8,1.25,'rgba(110,70,35,0.9)');
+
+// ===== TIMUR: ABCD =====
+ground(80,4,44,124,0x5d6470,0.06);
+const glass = [0x7fb6d9,0x9fc9e2,0x6a9fc4,0xb8d4e6];
+for (let i=0;i<10;i++){
+  const gx = 68 + (i%2)*22 + rnd()*4, gz = -54 + Math.floor(i/2)*13 + rnd()*3;
+  const gh = 22 + rnd()*30;
+  if (gz > -12 && gz < 26) continue;               // sisakan ruang club/kafe
+  const t = box(gx,gh/2,gz,15,gh,11,glass[i%4]);
+  t.material = new THREE.MeshStandardMaterial({color:glass[i%4], roughness:0.25, metalness:0.55});
+}
+// club malam
+box(80,6,8,26,12,20,0x2c2440); box(80,12.7,8,28,1.4,22,0xd84f8f);
+box(80,9,18.4,18,3,0.6,0x39c2d7);
+label('club malam ABCD',80,17.5,8,0.85,'rgba(120,30,110,0.9)');
+// kafe Indra
+box(74,3.8,32,18,7.6,13,0x3a3a42); box(74,8.2,32,19.5,1.2,14.5,0xd8d3c8);
+label('kafe Indra',74,12.5,32,0.72);
+for (let i=0;i<5;i++) box(63+i*5.5,1.1,42,1.4,2.2,4.2,0x222228); // parkir cafe racer
+label('ABCD',80,34,-30,1.5,'rgba(35,55,110,0.9)');
+
+// ===== SELATAN: perumahan spawn =====
+ground(0,84,104,40,0x6f9a5e,0.06);
+const wallC = [0xe8dcc4,0xdcc8a8,0xcfe0d8,0xe8c8b8,0xd8d8e8];
+for (let r=0;r<2;r++) for (let i=0;i<5;i++){
+  house(-40+i*20, 76+r*17, 12,10,5.5, wallC[(i+r)%5], 0x9a5a3c);
+}
+box(0,3.4,84,17,6.8,12,0x8a7a5a);                   // loakan Pak Hendra
+label('loakan Pak Hendra - STNK doang',0,10,84,0.8);
+label('PERUMAHAN SPAWN - modal sepeda',0,17,84,1.05,'rgba(45,95,50,0.9)');
+for (const [tx,tz] of [[-52,72],[52,72],[-52,96],[52,96]]) tree(tx,tz,1.1);
+
+// ===== BARRIER natural empat sisi (tanpa dinding kaca) =====
+// barat: sungai + rel kereta
+ground(-112,0,14,240,0x2a7ab0,0.05);
+ground(-103.5,0,2.2,240,0x555a60,0.18); ground(-101,0,2.2,240,0x555a60,0.18);
+for (let z=-116;z<=116;z+=6) ground(-102.2,z,5,1.1,0x6b4a2c,0.26);
+label('barrier: sungai + rel',-106,10,30,0.7);
+// timur: gedung rapat jadi tembok kota
+for (let i=0;i<9;i++){
+  const gh = 34 + rnd()*26;
+  const t = box(110,gh/2,-100+i*25,16,gh,20,glass[i%4]);
+  t.material = new THREE.MeshStandardMaterial({color:glass[i%4], roughness:0.3, metalness:0.5});
+}
+label('barrier: gedung rapat ABCD',104,44,20,0.75);
+// selatan: sawah + bukit becek
+for (let i=0;i<6;i++) ground(-75+i*30,112,28,15,i%2?0x8fbf5a:0x6fae4a,0.08);
+for (const [hx,hz,hr,hh] of [[-70,122,26,20],[-20,128,32,26],[35,124,28,22],[82,120,24,17]])
+  cone(hx,hh/2,hz,hr,hh,0x4f7a44);
+label('barrier: sawah + bukit becek',0,13,110,0.75);
+// utara sudah laut (di atas)
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// WASD / panah: geser target kamera di bidang tanah
+const keys = {};
+addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let frames = 0;
+function animate(){
+  requestAnimationFrame(animate);
+  const sp = 1.6, fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0,1,0));
+  const move = new THREE.Vector3();
+  if (keys['w']||keys['arrowup']) move.add(fwd);
+  if (keys['s']||keys['arrowdown']) move.sub(fwd);
+  if (keys['d']||keys['arrowright']) move.add(right);
+  if (keys['a']||keys['arrowleft']) move.sub(right);
+  if (move.lengthSq() > 0){
+    move.normalize().multiplyScalar(sp);
+    camera.position.add(move); controls.target.add(move);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (SHOT && ++frames === 12) document.title = 'SHOT-READY';
+}
+animate();
+</script>
+</body></html>
