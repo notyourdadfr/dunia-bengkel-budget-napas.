@@ -18,3 +18,17 @@
 - Cara membuka: buka `greybox/index.html` di Chrome (butuh internet untuk Three.js CDN). Drag untuk orbit, scroll zoom, WASD/panah geser kamera.
 - Ini blockout fondasi, belum ada gameplay: belum ada karakter, kendaraan, interior, atau sistem ekonomi.
 - Berikutnya: tahap 2 inti hidup (sepeda modal awal, kerja, duit, beli rongsok, build di Bang Udin) di atas fondasi ini, dan foto graffiti Roy untuk kolong jembatan.
+
+## Rombak v2 — Greybox organik lebih gede (2026-12-20)
+- Vonis Roy atas v1: wilayah kurang gede, jangan cuma berjejer; dibikin abstrak tapi masih masuk akal dan rapih. ABCD diminta punya beberapa jalan yang menelusuri gedung-gedung buat nikmatin city light malam hari, rute jalannya jangan kayak grid perkotaan pada umumnya.
+- Wilayah diperbesar sekitar 3x v1 (dari blok 240x240 jadi bentang kurang lebih 750x720). Batas daerah tidak lagi kotak berjejer: tanah tiap daerah berbentuk blob melengkung/berlekuk, jalan utama dan gang mengikuti kurva, bangunan tersebar organik menghadap jalan.
+- ABCD: empat rute jalan melengkung menelusuri sela gedung kaca (bukan grid), plus jalan layang melengkung naik-turun melintasi ABCD dengan tiang penyangga. Gedung kaca bervariasi tinggi dengan jendela prosedural. Mode malam city light: tombol "Mode malam ABCD" atau tombol N — jendela gedung, lampu jalan, dan neon club menyala.
+- Kampung Ujung: jalan kampung berlekuk ke kolong jembatan diagonal, gang tanah bercabang, rumah menghadap jalan. Utara: garis pantai melengkung, oval flat tracker lebih besar. Spawn: jalan komplek melingkar tidak kaku, rumah mengelilingi loop. Jalan touring keliling mengikuti bentuk kota.
+- Cara membuka sama: `greybox/index.html` di Chrome (internet untuk Three.js CDN), drag orbit, scroll zoom, WASD/panah geser kamera, N atau tombol kanan atas untuk siang/malam.
+- Tetap blockout fondasi, belum gameplay: belum ada karakter, kendaraan, interior, graffiti asli (menunggu foto Roy), atau sistem ekonomi.
+
+## Adaptasi HP / mobile (2026-12-21)
+- Greybox v2 dibuat enak dibuka di HP Android: viewport mobile, canvas full-screen portrait/landscape, 1 jari orbit, cubit zoom, 2 jari geser, tombol sentuh besar Mode malam ABCD + Reset kamera, joystick virtual kiri bawah buat gerak (pengganti WASD), kamera awal portrait lebih jauh biar dunia masuk frame.
+- Ringan di HP: devicePixelRatio dicap 1.75 di mobile (2 di desktop), shadow map 1024 di mobile. Desktop orbit/scroll/WASD/tombol N tetap jalan.
+- Terverifikasi screenshot viewport HP portrait 412x915 dan landscape 915x412: dunia terbaca, tombol tidak menutupi layar berlebihan, tidak blank.
+- Cara buka di HP: buka file `greybox/index.html` di Chrome HP (butuh internet untuk Three.js CDN). Landscape paling enak buat lihat dunia utuh.
