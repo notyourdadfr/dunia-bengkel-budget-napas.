@@ -32,3 +32,10 @@
 - Ringan di HP: devicePixelRatio dicap 1.75 di mobile (2 di desktop), shadow map 1024 di mobile. Desktop orbit/scroll/WASD/tombol N tetap jalan.
 - Terverifikasi screenshot viewport HP portrait 412x915 dan landscape 915x412: dunia terbaca, tombol tidak menutupi layar berlebihan, tidak blank.
 - Cara buka di HP: buka file `greybox/index.html` di Chrome HP (butuh internet untuk Three.js CDN). Landscape paling enak buat lihat dunia utuh.
+
+## Gigs pindah ke kolong jembatan Kampung Ujung (2026-12-21 malam)
+- Arahan Roy: "gigsnya di bikin di kolong jembatan kampung Chopper aja nyuk, bikin lebih menarik dong lay outnyaa". Panggung Paguyuban Terbelakang dipindah dari lekukan jalan kampung ke dalam kolong jembatan, layout kolong dibangun ulang jadi venue yang menyatu dengan skate park (skate park tidak dihapus).
+- Layout baru di `greybox/index.html`: panggung utama di bawah dek sisi barat menghadap timur, pilar jadi bingkai backdrop, dinding graffiti belakang panggung (placeholder crop logo Chopper Toskol dari Roy + bidang warna abstrak, logo asli utuh menyusul), banner "PAGUYUBAN TERBELAKANG", truss lampu panggung hangat + kerucut cahaya, penonton berundak melengkung tiga tingkat dengan celah gang masuk tenggara, quarter pipe skate jadi dinding samping venue, mini ramp/ledge/rail di belakang undakan, festoon/string lights antar pilar, parkir chopper setengah lingkaran menghadap panggung, lapak jualan selatan + lapak merch utara, gerbang "GIGS KOLONG" dan jalur masuk dari jalan kampung. Distrik lain tidak diubah; kontrol HP (orbit sentuh, pinch, joystick, tombol malam/reset, cap DPR) tetap.
+- Mode malam: lampu panggung, festoon, dan cahaya hangat venue ikut menyala terang bersama mode malam ABCD; siang lampu gigs tetap hangat terbaca.
+- Terverifikasi screenshot HP portrait 412x915 fokus kolong (siang + malam) dan landscape dunia utuh dari salinan lokal Three.js: panggung terbaca di kolong, HUD tidak menutupi, tidak blank. Belum teruji di HP fisik; buka HTML tetap butuh internet untuk CDN Three.js.
+- Bible (README) dan `daerah/kampung-ujung.md` diperbarui mengikuti keputusan ini.
